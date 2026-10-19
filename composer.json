@@ -1,0 +1,10 @@
+{
+	"name": "city-of-helsinki/wordpress-helfi-museot-linked-events",
+	"type": "wordpress-plugin",
+	"authors": [
+		{
+		"name": "HiQ Oy",
+		"homepage": "https://www.hiq.fi"
+    	}
+	]
+}
