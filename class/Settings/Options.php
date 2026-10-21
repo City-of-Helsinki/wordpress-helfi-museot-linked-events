@@ -109,7 +109,7 @@ class Options {
 	}
 
 	/**
-	  * Whether "Päivitä LinkedEventsiin" is on for posts where no choice has been made.
+	  * Whether "Update to LinkedEvents" is on for posts where no choice has been made.
 	  */
 	public static function export_by_default(): bool {
 		return '1' === (string) \get_option( option_name( 'export_by_default' ), '0' );
@@ -121,6 +121,20 @@ class Options {
 	  */
 	public static function default_keyword(): string {
 		return trim( (string) \get_option( option_name( 'default_keyword' ), '' ) );
+	}
+
+	/**
+	  * Photographer name or image source sent for an image whose attachment has none.
+	  */
+	public static function default_photographer(): string {
+		return trim( (string) \get_option( option_name( 'default_photographer' ), '' ) );
+	}
+
+	/**
+	  * Alt text sent for an image whose attachment has none.
+	  */
+	public static function default_alt_text(): string {
+		return trim( (string) \get_option( option_name( 'default_alt_text' ), '' ) );
 	}
 
 	/**

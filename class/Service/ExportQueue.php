@@ -69,7 +69,7 @@ class ExportQueue {
 
 	/**
 	  * Queues every published post of the configured types that would be exported now:
-	  * "Päivitä LinkedEventsiin" on and not ended.
+	  * "Update to LinkedEvents" on and not ended.
 	  *
 	  * @return int Number of posts queued.
 	  */

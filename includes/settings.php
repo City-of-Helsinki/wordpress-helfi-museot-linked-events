@@ -122,6 +122,18 @@ function register_settings(): void {
 		)
 	);
 
+	foreach ( array( 'default_photographer', 'default_alt_text' ) as $option ) {
+		\register_setting(
+			OPTION_GROUP,
+			option_name( $option ),
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => 'sanitize_text_field',
+				'default'           => '',
+			)
+		);
+	}
+
 	\add_settings_section(
 		'connection',
 		\__( 'Rajapintayhteys', 'helsinki-linked-events' ),
@@ -196,6 +208,64 @@ function register_settings(): void {
 		PAGE_SLUG,
 		'content'
 	);
+
+	\add_settings_section(
+		'images',
+		\__( 'Kuvat', 'helsinki-linked-events' ),
+		__NAMESPACE__ . '\\render_images_description',
+		PAGE_SLUG
+	);
+
+	\add_settings_field(
+		option_name( 'default_photographer' ),
+		\__( 'Kuvaajan nimi tai kuvan lähde', 'helsinki-linked-events' ),
+		__NAMESPACE__ . '\\render_default_photographer_field',
+		PAGE_SLUG,
+		'images',
+		array( 'label_for' => option_name( 'default_photographer' ) )
+	);
+
+	\add_settings_field(
+		option_name( 'default_alt_text' ),
+		\__( 'Kuvan vaihtoehtoinen teksti', 'helsinki-linked-events' ),
+		__NAMESPACE__ . '\\render_default_alt_text_field',
+		PAGE_SLUG,
+		'images',
+		array( 'label_for' => option_name( 'default_alt_text' ) )
+	);
+}
+
+function render_images_description(): void {
+	echo '<p>' . \esc_html__(
+		'Tapahtuman tai näyttelyn artikkelikuva viedään LinkedEventsiin. Näitä tietoja käytetään, jos kuvalta puuttuu kyseinen tieto mediakirjastossa.',
+		'helsinki-linked-events'
+	) . '</p>';
+}
+
+function render_default_photographer_field(): void {
+	printf(
+		'<input type="text" class="regular-text" id="%1$s" name="%1$s" value="%2$s" maxlength="255">',
+		\esc_attr( option_name( 'default_photographer' ) ),
+		\esc_attr( Options::default_photographer() )
+	);
+
+	echo '<p class="description">' . \esc_html__(
+		'Käytetään, jos kuvalle ei ole mediakirjastossa annettu kuvaajaa, esim. Helsingin kaupunginmuseo.',
+		'helsinki-linked-events'
+	) . '</p>';
+}
+
+function render_default_alt_text_field(): void {
+	printf(
+		'<input type="text" class="regular-text" id="%1$s" name="%1$s" value="%2$s" maxlength="320">',
+		\esc_attr( option_name( 'default_alt_text' ) ),
+		\esc_attr( Options::default_alt_text() )
+	);
+
+	echo '<p class="description">' . \esc_html__(
+		'Käytetään, jos kuvalle ei ole mediakirjastossa annettu vaihtoehtoista tekstiä.',
+		'helsinki-linked-events'
+	) . '</p>';
 }
 
 function render_connection_description(): void {
@@ -274,16 +344,21 @@ function render_post_types_field(): void {
 		return;
 	}
 
-	echo '<fieldset>';
+	echo '<fieldset><legend class="screen-reader-text">' . \esc_html__( 'Sisältötyypit', 'helsinki-linked-events' ) . '</legend>';
+
 	foreach ( $post_types as $post_type ) {
+		$id = $name . '_' . $post_type->name;
+
 		printf(
-			'<label style="display:block;margin-bottom:.25em;"><input type="checkbox" name="%1$s[]" value="%2$s"%3$s> %4$s <code>%2$s</code></label>',
+			'<div style="margin-bottom:.25em;"><input type="checkbox" id="%1$s" name="%2$s[]" value="%3$s" aria-labelledby="%1$s_label"%4$s> <span id="%1$s_label">%5$s <code>%3$s</code></span></div>',
+			\esc_attr( $id ),
 			\esc_attr( $name ),
 			\esc_attr( $post_type->name ),
 			\checked( in_array( $post_type->name, $selected, true ), true, false ),
 			\esc_html( $post_type->labels->singular_name ?: $post_type->name )
 		);
 	}
+
 	echo '</fieldset>';
 }
 

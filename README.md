@@ -16,17 +16,19 @@ The integration is one way: nothing is read from the API into the site. It is th
 
 ## Configuration
 
-A settings page `LinkedEvents-asetukset` is created under the Settings menu.
+A settings page "LinkedEvents settings" is created under the Settings menu.
 
 | Setting | Meaning |
 | --- | --- |
 | API address | API root without a trailing slash, by default `https://api.hel.fi/linkedevents/v1`. Only https addresses under `hel.fi` or `hel.ninja` are accepted, since the key is sent there. |
 | API key | Sent as the `apikey` header. Decides which organization the events are published as. |
 | Publisher organization | Optional. Only needed when the key has rights to more than one organization. |
-| `Sisältötyypit` | Which of `event` and `exhibit` are exported. Nothing is exported until one is chosen. |
-| `Päivitä LinkedEventsiin` | Whether the post-level checkbox of the same name is on by default (off unless set). Applies to every current and future post where an editor has not changed the checkbox. |
-| `Oletusavainsana` | Optional keyword id, such as `yso:p5121`, used when a post has no keyword of its own. See *Keywords*. |
-| `Päättymisaika puuttuessa` | End time sent for a post without an end date, such as a permanent exhibition: a year after the start (default) or a fixed time. Only the exported data gets it; the post is not changed. |
+| Content types | Which of `event` and `exhibit` are exported. Nothing is exported until one is chosen. |
+| Update to LinkedEvents | Whether the post-level checkbox of the same name is on by default (off unless set). Applies to every current and future post where an editor has not changed the checkbox. |
+| Default keyword | Optional keyword id, such as `yso:p5121`, used when a post has no keyword of its own. See *Keywords*. |
+| Photographer name or image source | Sent for an image whose attachment has no photographer. See *Images*. |
+| Image alt text | Sent for an image whose attachment has no alt text. See *Images*. |
+| Missing end time | End time sent for a post without an end date, such as a permanent exhibition: a year after the start (default) or a fixed time. Only the exported data gets it; the post is not changed. |
 
 The API key can also be defined in `wp-config.php`, which keeps it out of a database that gets copied between environments. The constant wins, and the key can then not be edited on the settings page.
 
@@ -34,11 +36,11 @@ The API key can also be defined in `wp-config.php`, which keeps it out of a data
 define( 'HELSINKI_LINKED_EVENTS_WEBHOOK_API_KEY', '…' );
 ```
 
-`Testaa yhteys` checks that the address answers and the key is accepted, but not that the key may publish as the chosen organization — that only comes out of the first real export.
+"Test connection" checks that the address answers and the key is accepted, but not that the key may publish as the chosen organization — that only comes out of the first real export.
 
 ### Keywords
 
-Linked Events refuses to publish an event without keywords, and accepts only ids from its own vocabulary, such as `yso:p11185` — see [the keyword endpoint](https://api.hel.fi/linkedevents/v1/keyword/). Terms of the `event_type`, `event_keyword` and `event_audience` taxonomies therefore carry a `LinkedEvents-avainsanan tunniste` field for the matching id. A term without an id contributes no keyword. A post left with no keyword at all gets `Oletusavainsana`, when one is set.
+Linked Events refuses to publish an event without keywords, and accepts only ids from its own vocabulary, such as `yso:p11185` — see [the keyword endpoint](https://api.hel.fi/linkedevents/v1/keyword/). Terms of the `event_type`, `event_keyword` and `event_audience` taxonomies therefore carry a "LinkedEvents keyword id" field for the matching id. A term without an id contributes no keyword. A post left with no keyword at all gets the default keyword, when one is set.
 
 ### Venue
 
@@ -46,13 +48,13 @@ Linked Events identifies Helsinki venues by service registry ids such as `tprek:
 
 ## How the export runs
 
-1. A post of a selected type is published, or saved while published. It is queued when `Päivitä LinkedEventsiin` is on and the event has not ended, and taken off the queue otherwise. The checkbox follows the default on the settings page until an editor changes it, and applies to all language versions.
+1. A post of a selected type is published, or saved while published. It is queued when "Update to LinkedEvents" is on and the event has not ended, and taken off the queue otherwise. The checkbox follows the default on the settings page until an editor changes it, and applies to all language versions.
 2. A single cron event is scheduled 30 seconds out, so that the editor does not wait for the API. Only one cron run exports at a time.
 3. The cron run builds and checks the payload, registers the featured image, and sends the event.
 
 Events are created with the id `{data source}:wp-{post id}`. When an earlier attempt already created the event — a timed-out request, or an id lost from the post — the API reports the id as taken and the event is updated instead of created twice. The data source comes from the API key and is learned from the first successful write, so the very first event gets its id from the API. **Test and production must use different API keys**, or the same post ids would update each other's events.
 
-**Ended events are not exported.** Linked Events refuses to create or update an event whose end time — its own, or the one from `Päättymisaika puuttuessa` — has passed. Such a post is not queued, and the metabox says why.
+**Ended events are not exported.** Linked Events refuses to create or update an event whose end time — its own, or the one from the "Missing end time" setting — has passed. Such a post is not queued, and the metabox says why.
 
 Only published posts are exported. **Unpublishing, trashing or deleting a post is not mirrored**: the event stays in Linked Events and has to be retired there by hand.
 
@@ -60,9 +62,9 @@ A whole Polylang translation group becomes one Linked Events event, with `name`,
 
 ### Visibility
 
-- The `LinkedEvents-vienti` metabox on the post edit screen holds the `Päivitä LinkedEventsiin` checkbox and shows the event id, when it was last exported, whether it is queued, why an ended event is not exported, and the last error.
-- `Vientiloki` on the settings page keeps the last 100 export attempts, including the API's own validation messages.
-- `Vie kaikki tapahtumat` queues every published post of the selected types that has the checkbox on and has not ended — for the initial load, after changing the settings, or after the export has been broken.
+- The "LinkedEvents export" metabox on the post edit screen holds the "Update to LinkedEvents" checkbox and the "Maximum attendee capacity" field, both shared by all language versions, and shows the event id, when it was last exported, whether it is queued, why an ended event is not exported, and the last error.
+- The "Export log" on the settings page keeps the last 100 export attempts, including the API's own validation messages.
+- "Export all events" queues every published post of the selected types that has the checkbox on and has not ended — for the initial load, after changing the settings, or after the export has been broken.
 
 ## Field mapping
 
@@ -71,23 +73,25 @@ Defaults follow the Helmuseo theme's `event` and `exhibit` post types.
 | Linked Events | Source |
 | --- | --- |
 | `name` | post title |
-| `description` | post content, rendered and reduced to basic markup; for exhibitions led by `exhibit_exceptional_opening_information` |
+| `description` | post content, rendered and reduced to basic markup |
 | `short_description` | `hero_lead_text`, then the excerpt, then the start of the post content |
 | `info_url` | permalink |
-| `start_time` / `end_time` | `event_start_date` / `event_end_date`, read in the site's timezone; `exhibit_start_date` / `exhibit_end_date` as dates without a time. A missing end gets `Päättymisaika puuttuessa`. |
+| `start_time` / `end_time` | `event_start_date` / `event_end_date`, read in the site's timezone; `exhibit_start_date` / `exhibit_end_date` as dates without a time. A missing end gets the "Missing end time" setting. |
 | `location` | `location_relationship` → `location` post → `tpr_id` |
-| `keywords` | `event_type` and `event_keyword` terms, or `Oletusavainsana` |
+| `keywords` | `event_type` and `event_keyword` terms, or the default keyword |
 | `audience` | `event_audience` terms |
 | `in_language` | `event_language` terms |
 | `provider` | `event_organizer` terms |
+| `location_extra_info` | `exhibit_exceptional_opening_information`, exhibitions only. Shown on tapahtumat.hel.fi under "Location extra info", right after the description. |
 | `offers` | `event_cost` and `event_cost_additional`, or their `exhibit_` equivalents |
+| `maximum_attendee_capacity` | "Maximum attendee capacity" in the metabox, a required whole number from zero up, 0 until set. Not shown on tapahtumat.hel.fi. |
 | `images` | featured image, registered with the API's image endpoint once the other checks have passed |
 
 Rules the API enforces:
 
 - **Required fields.** An event missing any of `name`, `description`, `short_description`, `location`, `keywords`, `start_time` or `offers` is not sent, and the export log names the missing fields.
 - **Price information is mandatory**, so an offer is always sent. An empty price means the venue's own admission applies, not that the event is free, so it is sent as `is_free: false`. A zero amount or a word for free admission is sent as `is_free: true`.
-- **Length limits.** `short_description` is cut to 160 characters at a word boundary, `name` to 255 and `provider` to 512.
+- **Length limits.** `short_description` is cut to 160 characters at a word boundary, `name` to 255, `location_extra_info` to 400 and `provider` to 512.
 - **Languages have to agree.** A language that has a name must also have a description and short description, so a translation published without body text is dropped from the event rather than allowed to fail the whole export.
 - **PUT behaves like PATCH**: fields a request does not mention are kept. The plugin therefore always sends the fields it manages, blank when empty — an empty string per language, `[]` for `audience`, `in_language` and `images`, `null` for `end_time` — so that a removed term or image disappears from tapahtumat.hel.fi. Required fields are the exception: they are left out when empty, so a mistake in WordPress cannot wipe a good value in the API.
 
@@ -98,6 +102,8 @@ Finnish, Swedish and English are exported. Every multilingual field carries all 
 ### Images
 
 Images are registered as `event_only`, which restricts their use to the event; the API's default `cc_by` would license museum photography onward. Linked Events fetches the file itself, so the media library has to be reachable from the internet. A failure is remembered for an hour rather than retried on every export.
+
+The photographer is read from the attachment's `_photographer_text` (the Helmuseo theme's field), `_credit` or `photographer` meta, and the alt text from its alt text. When the attachment has none, the defaults from the settings are sent. An image is registered again when its file or any of these details change, since the registered image is not updated in place.
 
 ### Filters
 

@@ -6,6 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use CityOfHelsinki\WordPress\LinkedEventsWebhook\Settings\Options;
+
 use function CityOfHelsinki\WordPress\LinkedEventsWebhook\meta_key;
 
 /**
@@ -17,8 +19,20 @@ class Images extends Client {
 	private const ENDPOINT = 'image';
 
 	/**
-	  * The attachment's LinkedEvents image id, registering the image if needed. Cached on
-	  * the attachment with its url, so a replaced file gets a new image.
+	  * Field lengths LinkedEvents enforces for an image.
+	  */
+	private const PHOTOGRAPHER_MAX_LENGTH = 255;
+	private const ALT_TEXT_MAX_LENGTH     = 320;
+
+	/**
+	  * Attachment meta holding the photographer, in order of preference: the Helmuseo
+	  * theme's own field first.
+	  */
+	private const PHOTOGRAPHER_META = array( '_photographer_text', '_credit', 'photographer' );
+
+	/**
+	  * The attachment's LinkedEvents image id, registering the image if needed. Cached on the
+	  * attachment with what was sent, so a replaced file or changed details get a new image.
 	  *
 	  * @return string Empty when the attachment cannot be exported.
 	  */
@@ -28,24 +42,12 @@ class Images extends Client {
 			return '';
 		}
 
-		$cached = \get_post_meta( $attachment_id, meta_key( 'image' ), true );
-		if ( is_array( $cached ) && ! empty( $cached['id'] ) && ( $cached['url'] ?? '' ) === $url ) {
-			return (string) $cached['id'];
-		}
-
-		// An image LinkedEvents cannot reach fails every time, so a failure is remembered for
-		// an hour instead of being retried on every export.
-		if ( \get_transient( self::failure_key( $attachment_id ) ) ) {
-			return '';
-		}
-
 		$payload = array_filter(
 			array(
 				'url'               => $url,
 				'name'              => \get_the_title( $attachment_id ),
-				'photographer_name' => \get_post_meta( $attachment_id, '_credit', true )
-					?: \get_post_meta( $attachment_id, 'photographer', true ),
-				'alt_text'          => \get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
+				'photographer_name' => mb_substr( self::photographer( $attachment_id ), 0, self::PHOTOGRAPHER_MAX_LENGTH ),
+				'alt_text'          => mb_substr( self::alt_text( $attachment_id ), 0, self::ALT_TEXT_MAX_LENGTH ),
 
 				// The API defaults to 'cc_by', which would license museum photography onward.
 				'license'           => \apply_filters(
@@ -56,6 +58,18 @@ class Images extends Client {
 			),
 			static fn( $value ) => '' !== $value && null !== $value
 		);
+		$hash = md5( (string) \wp_json_encode( $payload ) );
+
+		$cached = \get_post_meta( $attachment_id, meta_key( 'image' ), true );
+		if ( is_array( $cached ) && ! empty( $cached['id'] ) && ( $cached['hash'] ?? '' ) === $hash ) {
+			return (string) $cached['id'];
+		}
+
+		// An image LinkedEvents cannot reach fails every time, so a failure is remembered for
+		// an hour instead of being retried on every export.
+		if ( \get_transient( self::failure_key( $attachment_id ) ) ) {
+			return '';
+		}
 
 		$response = self::post( self::ENDPOINT, $payload );
 		if ( ! $response || empty( $response->id ) ) {
@@ -69,12 +83,36 @@ class Images extends Client {
 			$attachment_id,
 			meta_key( 'image' ),
 			array(
-				'id'  => $id,
-				'url' => $url,
+				'id'   => $id,
+				'hash' => $hash,
 			)
 		);
 
 		return $id;
+	}
+
+	/**
+	  * The attachment's photographer or image source, or else the default from the settings.
+	  * The theme stores the value escaped, so it is decoded back to plain text.
+	  */
+	private static function photographer( int $attachment_id ): string {
+		foreach ( self::PHOTOGRAPHER_META as $meta_key ) {
+			$value = trim( html_entity_decode( (string) \get_post_meta( $attachment_id, $meta_key, true ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' !== $value ) {
+				return $value;
+			}
+		}
+
+		return Options::default_photographer();
+	}
+
+	/**
+	  * The attachment's alt text, or else the default from the settings.
+	  */
+	private static function alt_text( int $attachment_id ): string {
+		$value = trim( (string) \get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) );
+
+		return '' !== $value ? $value : Options::default_alt_text();
 	}
 
 	private static function failure_key( int $attachment_id ): string {

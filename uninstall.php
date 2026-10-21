@@ -18,6 +18,8 @@ $options = array(
 	'export_by_default',
 	'default_keyword',
 	'end_time_fallback',
+	'default_photographer',
+	'default_alt_text',
 	'data_source',
 	'export_log',
 	'export_state',
@@ -30,8 +32,8 @@ foreach ( $options as $option ) {
 
 wp_clear_scheduled_hook( 'helsinki_linked_events_webhook_export' );
 
-// Per-post export switch and bookkeeping, meaningless once the plugin is gone.
-foreach ( array( 'enabled', 'pending', 'hash', 'error', 'exported', 'image' ) as $meta ) {
+// Per-post export switch, capacity and bookkeeping, meaningless once the plugin is gone.
+foreach ( array( 'enabled', 'attendee_capacity', 'pending', 'hash', 'error', 'exported', 'image' ) as $meta ) {
 	delete_post_meta_by_key( meta_key( $meta ) );
 }
 

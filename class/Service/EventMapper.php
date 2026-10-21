@@ -10,6 +10,9 @@ use CityOfHelsinki\WordPress\LinkedEventsWebhook\Api\Client;
 use CityOfHelsinki\WordPress\LinkedEventsWebhook\Api\Images;
 use CityOfHelsinki\WordPress\LinkedEventsWebhook\Settings\Options;
 
+use function CityOfHelsinki\WordPress\LinkedEventsWebhook\meta_key;
+use function CityOfHelsinki\WordPress\LinkedEventsWebhook\Integrations\Polylang\post_ids;
+
 /**
   * Turns a Polylang translation group into a LinkedEvents event body, reading the Helmuseo
   * theme's `event` and `exhibit` fields. Other themes supply their values through the
@@ -92,9 +95,15 @@ class EventMapper {
 	  * Field lengths LinkedEvents enforces. A longer value fails the whole request, so it is
 	  * cut here.
 	  */
-	private const NAME_MAX_LENGTH              = 255;
-	private const SHORT_DESCRIPTION_MAX_LENGTH = 160;
-	private const PROVIDER_MAX_LENGTH          = 512;
+	private const NAME_MAX_LENGTH                = 255;
+	private const SHORT_DESCRIPTION_MAX_LENGTH   = 160;
+	private const PROVIDER_MAX_LENGTH            = 512;
+	private const LOCATION_EXTRA_INFO_MAX_LENGTH = 400;
+
+	/**
+	  * Largest attendee capacity LinkedEvents stores.
+	  */
+	public const ATTENDEE_CAPACITY_MAX = 2147483647;
 
 	/**
 	  * The event body, without `images`: registering an image creates it in the API, so the
@@ -136,17 +145,19 @@ class EventMapper {
 		// LinkedEvents keeps any field a PUT leaves out, so the fields the plugin manages are
 		// always sent, blank when empty, or a removed value would stay in the API.
 		$payload = array(
-			'name'               => self::language_dict( $name, $languages ),
-			'description'        => self::language_dict( $description, $languages ),
-			'short_description'  => self::language_dict( $short_description, $languages ),
-			'info_url'           => self::language_dict( self::info_urls( $group ), $languages ),
-			'provider'           => self::language_dict( self::providers( $group ), $languages ),
-			'end_time'           => self::end_time( $source ) ?: null,
-			'audience'           => self::references( 'keyword', self::keyword_ids( $source, array( self::AUDIENCE_TAXONOMY ) ) ),
-			'in_language'        => self::references( 'language', self::languages( $source ) ),
-			'offers'             => self::offers( $group, $languages ),
-			'event_status'       => 'EventScheduled',
-			'publication_status' => 'public',
+			'name'                      => self::language_dict( $name, $languages ),
+			'description'               => self::language_dict( $description, $languages ),
+			'short_description'         => self::language_dict( $short_description, $languages ),
+			'info_url'                  => self::language_dict( self::info_urls( $group ), $languages ),
+			'provider'                  => self::language_dict( self::providers( $group ), $languages ),
+			'location_extra_info'       => self::language_dict( self::opening_info( $group ), $languages ),
+			'end_time'                  => self::end_time( $source ) ?: null,
+			'maximum_attendee_capacity' => self::attendee_capacity( $source->ID ),
+			'audience'                  => self::references( 'keyword', self::keyword_ids( $source, array( self::AUDIENCE_TAXONOMY ) ) ),
+			'in_language'               => self::references( 'language', self::languages( $source ) ),
+			'offers'                    => self::offers( $group, $languages ),
+			'event_status'              => 'EventScheduled',
+			'publication_status'        => 'public',
 		);
 
 		// Left out when empty: blanking a required field would wipe a good value in the API
@@ -171,6 +182,30 @@ class EventMapper {
 			$canonical,
 			$group
 		);
+	}
+
+	/**
+	  * The "Maximum attendee capacity" entered in the metabox. Shared by the
+	  * translation group like the event itself. Required, with 0 until one is given.
+	  */
+	public static function attendee_capacity( int $post_id ): int {
+		foreach ( post_ids( $post_id ) as $id ) {
+			$value = (string) \get_post_meta( $id, meta_key( 'attendee_capacity' ), true );
+			if ( '' !== $value ) {
+				return (int) $value;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	  * Stores the capacity on every post of the translation group.
+	  */
+	public static function set_attendee_capacity( int $post_id, int $capacity ): void {
+		foreach ( post_ids( $post_id ) as $id ) {
+			\update_post_meta( $id, meta_key( 'attendee_capacity' ), $capacity );
+		}
 	}
 
 	/**
@@ -256,7 +291,7 @@ class EventMapper {
 		}
 
 		return sprintf(
-			/* translators: %s: per language list, such as "fi: sisältö, ingressi". */
+			/* translators: %s: per language list, such as "fi: content, lead". */
 			\__( 'Kieliversiot — %s. Tapahtuma viedään vain kielellä, jolla on sekä otsikko, sisältö että ingressi.', 'helsinki-linked-events' ),
 			implode( '; ', $problems )
 		);
@@ -345,6 +380,23 @@ class EventMapper {
 	}
 
 	/**
+	  * An exhibition's exceptional opening information, per language. Sent as the location's
+	  * extra information, which tapahtumat.hel.fi shows under "Location extra info" right
+	  * after the description; LinkedEvents has no field of an event's own for opening hours.
+	  *
+	  * @param \WP_Post[] $group
+	  */
+	private static function opening_info( array $group ): array {
+		return self::by_language(
+			$group,
+			static fn( \WP_Post $post ) => self::truncate(
+				self::meta_text( $post, 'opening_info' ),
+				self::LOCATION_EXTRA_INFO_MAX_LENGTH
+			)
+		);
+	}
+
+	/**
 	  * Narrows a language dictionary to the languages the event is being sent in.
 	  */
 	private static function only_languages( array $values, array $languages ): array {
@@ -386,26 +438,10 @@ class EventMapper {
 	}
 
 	/**
-	  * The post content, led by any exceptional opening information. LinkedEvents has no
-	  * field for opening hours, so it goes first in the description. A version without body
-	  * text gets none, so that it is still dropped from the event.
-	  */
-	private static function description( \WP_Post $post ): string {
-		$body         = self::body( $post );
-		$opening_info = self::meta_text( $post, 'opening_info' );
-
-		if ( '' === $body || '' === $opening_info ) {
-			return $body;
-		}
-
-		return '<p>' . \esc_html( $opening_info ) . '</p> ' . $body;
-	}
-
-	/**
 	  * The post content rendered from its blocks and reduced to the few tags the events site
 	  * formats.
 	  */
-	private static function body( \WP_Post $post ): string {
+	private static function description( \WP_Post $post ): string {
 		$content = self::render_content( $post );
 		$content = \wp_kses(
 			$content,
@@ -467,7 +503,7 @@ class EventMapper {
 
 		// Last resort, so that an otherwise complete event is not held back.
 		return self::truncate(
-			self::plain_text( self::body( $post ) ),
+			self::plain_text( self::description( $post ) ),
 			self::SHORT_DESCRIPTION_MAX_LENGTH
 		);
 	}

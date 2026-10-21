@@ -118,7 +118,7 @@ class EventExporter {
 	}
 
 	/**
-	  * True when "Päivitä LinkedEventsiin" is on. The choice belongs to the translation group,
+	  * True when "Update to LinkedEvents" is on. The choice belongs to the translation group,
 	  * which shares one event: '1' or '0' stored on any of its posts, or else the default
 	  * from the settings.
 	  */

@@ -17,12 +17,13 @@ use function CityOfHelsinki\WordPress\LinkedEventsWebhook\Integrations\Polylang\
 use function CityOfHelsinki\WordPress\LinkedEventsWebhook\Integrations\Polylang\translation_group;
 
 /**
-  * The "Päivitä LinkedEventsiin" switch and the post's export status. The export runs from
+  * The "Update to LinkedEvents" switch and the post's export status. The export runs from
   * cron after the save, so this is where an editor sees whether it went through, and why not.
   */
 
-const FIELD_NAME = 'helsinki_linked_events_enabled';
-const NONCE_NAME = 'helsinki_linked_events_webhook_metabox_nonce';
+const FIELD_NAME     = 'helsinki_linked_events_enabled';
+const CAPACITY_FIELD = 'helsinki_linked_events_attendee_capacity';
+const NONCE_NAME     = 'helsinki_linked_events_webhook_metabox_nonce';
 
 \add_action( 'helsinki_linked_events_webhook_init', __NAMESPACE__ . '\\setup_metabox' );
 function setup_metabox(): void {
@@ -70,6 +71,17 @@ function render_metabox( \WP_Post $post ): void {
 		\esc_attr( FIELD_NAME ),
 		\checked( $enabled, true, false ),
 		\esc_html__( 'Päivitä LinkedEventsiin', 'helsinki-linked-events' ),
+		\esc_html__( 'Koskee kaikkia kieliversioita.', 'helsinki-linked-events' )
+	);
+
+	$capacity = EventMapper::attendee_capacity( $post->ID );
+
+	printf(
+		'<p><label for="%1$s">%2$s</label><br><input type="number" id="%1$s" name="%1$s" value="%3$d" min="0" max="%4$d" step="1" required class="small-text"><br><span class="description">%5$s</span></p>',
+		\esc_attr( CAPACITY_FIELD ),
+		\esc_html__( 'Enimmäisosallistujamäärä:', 'helsinki-linked-events' ),
+		$capacity,
+		EventMapper::ATTENDEE_CAPACITY_MAX,
 		\esc_html__( 'Koskee kaikkia kieliversioita.', 'helsinki-linked-events' )
 	);
 
@@ -136,8 +148,9 @@ function render_metabox( \WP_Post $post ): void {
 }
 
 /**
-  * Saves the "Päivitä LinkedEventsiin" switch. Only acts on a request that rendered the
-  * metabox, so quick edit, the REST API and code saving the post leave it alone.
+  * Saves the "Update to LinkedEvents" switch and the attendee capacity. Only acts on a
+  * request that rendered the metabox, so quick edit, the REST API and code saving the post
+  * leave them alone. Queuing follows in wp_after_insert_post, once the post is fully saved.
   */
 function save_metabox( int $post_id, \WP_Post $post ): void {
 	if ( empty( $_POST[ NONCE_NAME ] ) || ! \wp_verify_nonce( \sanitize_key( \wp_unslash( $_POST[ NONCE_NAME ] ) ), NONCE_NAME ) ) {
@@ -155,10 +168,35 @@ function save_metabox( int $post_id, \WP_Post $post ): void {
 	// Stored only when the editor changed it, so that an untouched post keeps following the
 	// default in the settings.
 	$enabled = ! empty( $_POST[ FIELD_NAME ] );
-	if ( EventExporter::is_enabled( $post_id ) === $enabled ) {
-		return;
+	if ( EventExporter::is_enabled( $post_id ) !== $enabled ) {
+		EventExporter::set_enabled( $post_id, $enabled );
 	}
 
-	// Queuing follows in wp_after_insert_post, once the post is fully saved.
-	EventExporter::set_enabled( $post_id, $enabled );
+	// The field is required, so an empty or invalid value, such as a negative one, keeps the
+	// stored capacity.
+	if ( isset( $_POST[ CAPACITY_FIELD ] ) ) {
+		$capacity = sanitize_capacity( \wp_unslash( $_POST[ CAPACITY_FIELD ] ) );
+		if ( false !== $capacity && EventMapper::attendee_capacity( $post_id ) !== $capacity ) {
+			EventMapper::set_attendee_capacity( $post_id, $capacity );
+		}
+	}
+}
+
+/**
+  * The capacity field as a whole number from zero up, or false when it is empty or anything
+  * else.
+  *
+  * @param mixed $value
+  */
+function sanitize_capacity( $value ): int|false {
+	return filter_var(
+		trim( (string) $value ),
+		FILTER_VALIDATE_INT,
+		array(
+			'options' => array(
+				'min_range' => 0,
+				'max_range' => EventMapper::ATTENDEE_CAPACITY_MAX,
+			),
+		)
+	);
 }

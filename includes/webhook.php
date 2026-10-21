@@ -19,7 +19,7 @@ function setup(): void {
 /**
   * Queues a post when it is published or saved while published, and takes it off the queue
   * when it is switched off or has ended. wp_after_insert_post fires once the post's fields,
-  * terms and "Päivitä LinkedEventsiin" choice are saved, so the check sees the saved values.
+  * terms and "Update to LinkedEvents" choice are saved, so the check sees the saved values.
   *
   * Unpublishing, trashing and deleting are deliberately not mirrored. The export is one
   * way, and an event already in LinkedEvents is retired there by hand.
