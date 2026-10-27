@@ -35,7 +35,7 @@ function register_metabox(): void {
 	foreach ( Options::post_types() as $post_type ) {
 		\add_meta_box(
 			'helsinki_linked_events_export',
-			\__( 'LinkedEvents-vienti', 'helsinki-linked-events' ),
+			\__( 'Linked Events -vienti', 'helsinki-linked-events' ),
 			__NAMESPACE__ . '\\render_metabox',
 			$post_type,
 			'side',
@@ -70,7 +70,7 @@ function render_metabox( \WP_Post $post ): void {
 		'<p><label><input type="checkbox" name="%1$s" value="1"%2$s> %3$s</label><br><span class="description">%4$s</span></p>',
 		\esc_attr( FIELD_NAME ),
 		\checked( $enabled, true, false ),
-		\esc_html__( 'Päivitä LinkedEventsiin', 'helsinki-linked-events' ),
+		\esc_html__( 'Päivitä Linked Eventsiin', 'helsinki-linked-events' ),
 		\esc_html__( 'Koskee kaikkia kieliversioita.', 'helsinki-linked-events' )
 	);
 
@@ -88,7 +88,7 @@ function render_metabox( \WP_Post $post ): void {
 	if ( ! $enabled && $event_id ) {
 		printf(
 			'<p class="description">%s</p>',
-			\esc_html__( 'Muutoksia ei viedä. Jo viety tapahtuma säilyy LinkedEventsissä ennallaan.', 'helsinki-linked-events' )
+			\esc_html__( 'Muutoksia ei viedä. Jo viety tapahtuma säilyy Linked Eventsissä ennallaan.', 'helsinki-linked-events' )
 		);
 	}
 
@@ -103,7 +103,7 @@ function render_metabox( \WP_Post $post ): void {
 	if ( $event_id ) {
 		printf(
 			'<strong>%s</strong><br><code>%s</code><br>',
-			\esc_html__( 'LinkedEvents-tunniste', 'helsinki-linked-events' ),
+			\esc_html__( 'Linked Events -tunniste:', 'helsinki-linked-events' ),
 			\esc_html( $event_id )
 		);
 		printf(
@@ -119,7 +119,7 @@ function render_metabox( \WP_Post $post ): void {
 	if ( $exported ) {
 		printf(
 			'<p>%s<br>%s</p>',
-			\esc_html__( 'Viimeksi viety', 'helsinki-linked-events' ),
+			\esc_html__( 'Viimeksi viety:', 'helsinki-linked-events' ),
 			\esc_html( $exported )
 		);
 	}

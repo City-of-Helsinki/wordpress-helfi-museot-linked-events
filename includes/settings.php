@@ -32,8 +32,8 @@ function setup(): void {
 
 function register_page(): void {
 	\add_options_page(
-		\__( 'LinkedEvents-asetukset', 'helsinki-linked-events' ),
-		\__( 'LinkedEvents-asetukset', 'helsinki-linked-events' ),
+		\__( 'Linked Events -asetukset', 'helsinki-linked-events' ),
+		\__( 'Linked Events -asetukset', 'helsinki-linked-events' ),
 		'manage_options',
 		PAGE_SLUG,
 		__NAMESPACE__ . '\\render_page'
@@ -185,7 +185,7 @@ function register_settings(): void {
 
 	\add_settings_field(
 		option_name( 'export_by_default' ),
-		\__( 'Päivitä LinkedEventsiin', 'helsinki-linked-events' ),
+		\__( 'Päivitä Linked Eventsiin', 'helsinki-linked-events' ),
 		__NAMESPACE__ . '\\render_export_by_default_field',
 		PAGE_SLUG,
 		'content',
@@ -237,7 +237,7 @@ function register_settings(): void {
 
 function render_images_description(): void {
 	echo '<p>' . \esc_html__(
-		'Tapahtuman tai näyttelyn artikkelikuva viedään LinkedEventsiin. Näitä tietoja käytetään, jos kuvalta puuttuu kyseinen tieto mediakirjastossa.',
+		'Tapahtuman tai näyttelyn artikkelikuva viedään Linked Eventsiin. Näitä tietoja käytetään, jos kuvalta puuttuu kyseinen tieto mediakirjastossa.',
 		'helsinki-linked-events'
 	) . '</p>';
 }
@@ -270,14 +270,14 @@ function render_default_alt_text_field(): void {
 
 function render_connection_description(): void {
 	echo '<p>' . \esc_html__(
-		'Vienti käyttää LinkedEventsin API-avainta. Avain määrää, minkä organisaation nimissä tapahtumat julkaistaan.',
+		'Vienti käyttää Linked Eventsin API-avainta. Avain määrää, minkä organisaation nimissä tapahtumat julkaistaan.',
 		'helsinki-linked-events'
 	) . '</p>';
 }
 
 function render_content_description(): void {
 	echo '<p>' . \esc_html__(
-		'Valittujen sisältötyyppien julkaistut postaukset, joissa on valittu "Päivitä LinkedEventsiin", viedään LinkedEventsiin, kun ne julkaistaan tai niitä muokataan. Luonnokset jätetään pois.',
+		'Valittujen sisältötyyppien julkaistut postaukset, joissa on valittu "Päivitä Linked Eventsiin", viedään Linked Eventsiin, kun ne julkaistaan tai niitä muokataan. Luonnokset jätetään pois.',
 		'helsinki-linked-events'
 	) . '</p>';
 }
@@ -371,7 +371,7 @@ function render_export_by_default_field(): void {
 	);
 
 	echo '<p class="description">' . \esc_html__(
-		'Koskee kaikkia nykyisiä ja tulevia postauksia, joiden "Päivitä LinkedEventsiin" -valintaa ei ole muutettu niiden omassa muokkausnäkymässä. Postauksessa tehty valinta säilyy. Jo julkaistut postaukset viedään, kun niitä seuraavan kerran muokataan, tai heti "Vie kaikki tapahtumat" -painikkeella.',
+		'Koskee kaikkia nykyisiä ja tulevia postauksia, joiden "Päivitä Linked Eventsiin" -valintaa ei ole muutettu niiden omassa muokkausnäkymässä. Postauksessa tehty valinta säilyy. Jo julkaistut postaukset viedään, kun niitä seuraavan kerran muokataan, tai heti "Vie kaikki tapahtumat" -painikkeella.',
 		'helsinki-linked-events'
 	) . '</p>';
 }
@@ -386,7 +386,7 @@ function render_default_keyword_field(): void {
 	echo '<p class="description">' . \wp_kses_post(
 		sprintf(
 			/* translators: 1: example keyword id, 2: link to the LinkedEvents keyword endpoint. */
-			\__( 'Valinnainen. LinkedEvents ei julkaise tapahtumaa ilman avainsanaa. Tätä avainsanaa käytetään, jos yhdelläkään tapahtuman tai näyttelyn termillä ei ole LinkedEvents-avainsanan tunnistetta, esim. %1$s (näyttelyt). Tunnisteet löytyvät osoitteesta %2$s.', 'helsinki-linked-events' ),
+			\__( 'Valinnainen. Linked Events ei julkaise tapahtumaa ilman avainsanaa. Tätä avainsanaa käytetään, jos yhdelläkään tapahtuman tai näyttelyn termillä ei ole Linked Events -avainsanan tunnistetta, esim. %1$s (näyttelyt). Tunnisteet löytyvät osoitteesta %2$s.', 'helsinki-linked-events' ),
 			'<code>yso:p5121</code>',
 			'<a href="https://api.hel.fi/linkedevents/v1/keyword/" target="_blank" rel="noreferrer noopener">api.hel.fi/linkedevents/v1/keyword/</a>'
 		)
@@ -421,7 +421,7 @@ function render_end_time_fallback_field(): void {
 	echo '</fieldset>';
 
 	echo '<p class="description">' . \esc_html__(
-		'Koskee tapahtumia ja näyttelyitä, joilla ei ole päättymispäivää, kuten pysyviä näyttelyitä. Aika lisätään vain LinkedEventsiin vietäviin tietoihin, eikä itse sisältöä muuteta. Näyttelyille viedään vain päivämäärä. LinkedEvents ei hyväksy menneisyydessä olevaa päättymisaikaa.',
+		'Koskee tapahtumia ja näyttelyitä, joilla ei ole päättymispäivää, kuten pysyviä näyttelyitä. Aika lisätään vain Linked Eventsiin vietäviin tietoihin, eikä itse sisältöä muuteta. Näyttelyille viedään vain päivämäärä. Linked Events ei hyväksy menneisyydessä olevaa päättymisaikaa.',
 		'helsinki-linked-events'
 	) . '</p>';
 }

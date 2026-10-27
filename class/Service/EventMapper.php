@@ -54,26 +54,33 @@ class EventMapper {
 	private const ORGANIZER_TAXONOMY = 'event_organizer';
 
 	/**
-	  * Where the theme keeps each post type's dates and price. An exhibition's dates are
-	  * shown without a time of day and sent the same way, and a free text can replace the
-	  * museum's opening hours for it.
+	  * Where the theme keeps each post type's dates, price and LinkedEvents-only fields. An
+	  * exhibition's dates are shown without a time of day and sent the same way, and a free
+	  * text can replace the museum's opening hours for it.
+	  *
+	  * The LinkedEvents-only fields sit in an ACF group field, so their meta keys carry the
+	  * group's name as a prefix.
 	  */
 	private const POST_TYPES = array(
 		'event'   => array(
-			'start_date'      => 'event_start_date',
-			'end_date'        => 'event_end_date',
-			'cost'            => 'event_cost',
-			'cost_additional' => 'event_cost_additional',
-			'opening_info'    => '',
-			'dates_only'      => false,
+			'start_date'             => 'event_start_date',
+			'end_date'               => 'event_end_date',
+			'cost'                   => 'event_cost',
+			'cost_additional'        => 'event_cost_additional',
+			'opening_info'           => '',
+			'additional_description' => 'event_le_extra_fields_event_additional_le_description',
+			'registration_url'       => 'event_le_extra_fields_event_additional_le_url',
+			'dates_only'             => false,
 		),
 		'exhibit' => array(
-			'start_date'      => 'exhibit_start_date',
-			'end_date'        => 'exhibit_end_date',
-			'cost'            => 'exhibit_cost',
-			'cost_additional' => 'exhibit_cost_additional',
-			'opening_info'    => 'exhibit_exceptional_opening_information',
-			'dates_only'      => true,
+			'start_date'             => 'exhibit_start_date',
+			'end_date'               => 'exhibit_end_date',
+			'cost'                   => 'exhibit_cost',
+			'cost_additional'        => 'exhibit_cost_additional',
+			'opening_info'           => 'exhibit_exceptional_opening_information',
+			'additional_description' => 'exhibit_le_extra_fields_exhibit_additional_le_description',
+			'registration_url'       => 'exhibit_le_extra_fields_exhibit_additional_le_url',
+			'dates_only'             => true,
 		),
 	);
 
@@ -99,6 +106,7 @@ class EventMapper {
 	private const SHORT_DESCRIPTION_MAX_LENGTH   = 160;
 	private const PROVIDER_MAX_LENGTH            = 512;
 	private const LOCATION_EXTRA_INFO_MAX_LENGTH = 400;
+	private const OFFER_INFO_URL_MAX_LENGTH      = 1000;
 
 	/**
 	  * Largest attendee capacity LinkedEvents stores.
@@ -438,11 +446,29 @@ class EventMapper {
 	}
 
 	/**
-	  * The post content rendered from its blocks and reduced to the few tags the events site
-	  * formats.
+	  * The description sent to LinkedEvents: the alternative description entered for it,
+	  * or else the post content.
 	  */
 	private static function description( \WP_Post $post ): string {
-		$content = self::render_content( $post );
+		$key         = self::post_type( $post )['additional_description'];
+		$alternative = '' === $key ? '' : trim( (string) \get_post_meta( $post->ID, $key, true ) );
+
+		// The WYSIWYG field stores paragraphs as blank lines, which the site turns into
+		// paragraphs only when showing them.
+		return '' !== $alternative ? self::reduce_markup( \wpautop( $alternative ) ) : self::body( $post );
+	}
+
+	/**
+	  * The post content rendered from its blocks, reduced to the tags the events site formats.
+	  */
+	private static function body( \WP_Post $post ): string {
+		return self::reduce_markup( self::render_content( $post ) );
+	}
+
+	/**
+	  * Markup reduced to the few tags the events site formats, on a single line.
+	  */
+	private static function reduce_markup( string $content ): string {
 		$content = \wp_kses(
 			$content,
 			array(
@@ -501,9 +527,10 @@ class EventMapper {
 			return self::truncate( self::plain_text( $post->post_excerpt ), self::SHORT_DESCRIPTION_MAX_LENGTH );
 		}
 
-		// Last resort, so that an otherwise complete event is not held back.
+		// Last resort, so that an otherwise complete event is not held back. The alternative
+		// description is for the description only.
 		return self::truncate(
-			self::plain_text( self::description( $post ) ),
+			self::plain_text( self::body( $post ) ),
 			self::SHORT_DESCRIPTION_MAX_LENGTH
 		);
 	}
@@ -592,7 +619,7 @@ class EventMapper {
 		if ( $own ) {
 			return sprintf(
 				/* translators: %s: end date. */
-				\__( 'Tapahtuma on päättynyt %s. LinkedEvents ei hyväksy menneitä tapahtumia, joten sitä ei viedä.', 'helsinki-linked-events' ),
+				\__( 'Tapahtuma on päättynyt %s. Linked Events ei hyväksy menneitä tapahtumia, joten sitä ei viedä.', 'helsinki-linked-events' ),
 				$date
 			);
 		}
@@ -603,7 +630,7 @@ class EventMapper {
 
 		return sprintf(
 			/* translators: 1: end time, 2: the rule that produced it. */
-			\__( 'Päättymispäivä puuttuu, ja asetusten mukainen päättymisaika %1$s (%2$s) on mennyt. LinkedEvents ei hyväksy menneitä tapahtumia, joten tapahtumaa ei viedä. Lisää päättymispäivä tai muuta LinkedEvents-asetusten päättymisaikaa.', 'helsinki-linked-events' ),
+			\__( 'Päättymispäivä puuttuu, ja asetusten mukainen päättymisaika %1$s (%2$s) on mennyt. Linked Events ei hyväksy menneitä tapahtumia, joten tapahtumaa ei viedä. Lisää päättymispäivä tai muuta Linked Events -asetusten päättymisaikaa.', 'helsinki-linked-events' ),
 			$date,
 			$rule
 		);
@@ -627,7 +654,7 @@ class EventMapper {
 
 		return sprintf(
 			/* translators: %s: end time. */
-			\__( 'Päättymispäivä puuttuu, ja asetusten kiinteä päättymisaika %s on ennen alkamisaikaa, joten LinkedEvents ei hyväksy sitä. Lisää päättymispäivä tai muuta LinkedEvents-asetusten päättymisaikaa.', 'helsinki-linked-events' ),
+			\__( 'Päättymispäivä puuttuu, ja asetusten kiinteä päättymisaika %s on ennen alkamisaikaa, joten Linked Events ei hyväksy sitä. Lisää päättymispäivä tai muuta Linked Events -asetusten päättymisaikaa.', 'helsinki-linked-events' ),
 			self::display_date( $post, $end )
 		);
 	}
@@ -815,7 +842,7 @@ class EventMapper {
 
 			$problem = sprintf(
 				/* translators: %s: comma separated term names. */
-				\__( 'Termeiltä %s puuttuu LinkedEvents-avainsanan tunniste, joka asetetaan termin muokkausnäkymässä.', 'helsinki-linked-events' ),
+				\__( 'Termeiltä %s puuttuu Linked Events -avainsanan tunniste, joka asetetaan termin muokkausnäkymässä.', 'helsinki-linked-events' ),
 				implode( ', ', $without )
 			);
 		} else {
@@ -824,7 +851,7 @@ class EventMapper {
 
 		// A default keyword would have filled the gap, so its absence is part of the reason.
 		if ( '' === Options::default_keyword() ) {
-			$problem .= ' ' . \__( 'LinkedEvents-asetuksissa ei myöskään ole oletusavainsanaa.', 'helsinki-linked-events' );
+			$problem .= ' ' . \__( 'Linked Events -asetuksissa ei myöskään ole oletusavainsanaa.', 'helsinki-linked-events' );
 		}
 
 		return $problem;
@@ -889,7 +916,8 @@ class EventMapper {
 	}
 
 	/**
-	  * The event's price, as LinkedEvents' single offer entry.
+	  * The event's price and registration or ticket link, as LinkedEvents' single offer
+	  * entry. tapahtumat.hel.fi shows the link as the "Buy tickets" or "Enrol" button.
 	  *
 	  * @param \WP_Post[] $group
 	  */
@@ -922,7 +950,44 @@ class EventMapper {
 			$offer['description'] = $description;
 		}
 
+		// Offers are replaced whole on every update, so a removed link disappears too.
+		$info_url = self::only_languages(
+			self::by_language(
+				$group,
+				static fn( \WP_Post $post ) => self::registration_url( $post )
+			),
+			$languages
+		);
+
+		if ( $info_url ) {
+			$offer['info_url'] = $info_url;
+		}
+
 		return array( $offer );
+	}
+
+	/**
+	  * The registration or ticket link entered for LinkedEvents, as an absolute http(s)
+	  * address. The field may hold an address with or without a scheme, so a missing one
+	  * becomes https.
+	  */
+	private static function registration_url( \WP_Post $post ): string {
+		$url = self::meta_text( $post, 'registration_url' );
+
+		if ( str_starts_with( $url, '//' ) ) {
+			$url = 'https:' . $url;
+		} elseif ( '' !== $url && false === strpos( $url, '://' ) && ! preg_match( '#^[a-z][a-z0-9+.-]*:(?!\d)#i', $url ) ) {
+			$url = 'https://' . $url;
+		}
+
+		$url  = \esc_url_raw( $url, array( 'http', 'https' ) );
+		$host = (string) \wp_parse_url( $url, PHP_URL_HOST );
+
+		if ( false === strpos( $host, '.' ) || mb_strlen( $url ) > self::OFFER_INFO_URL_MAX_LENGTH ) {
+			return '';
+		}
+
+		return $url;
 	}
 
 	/**

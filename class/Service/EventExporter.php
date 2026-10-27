@@ -242,7 +242,7 @@ class EventExporter {
 			'success',
 			sprintf(
 				/* translators: 1: post title, 2: LinkedEvents event id. */
-				\__( 'Viety: %1$s (LinkedEvents ID: %2$s).', 'helsinki-linked-events' ),
+				\__( 'Viety: %1$s (Linked Events ID: %2$s).', 'helsinki-linked-events' ),
 				$canonical->post_title,
 				$event_id
 			)
@@ -304,7 +304,7 @@ class EventExporter {
 			'info',
 			sprintf(
 				/* translators: 1: post title, 2: post id, 3: id of the post it was copied from, 4: LinkedEvents event id. */
-				\__( '%1$s (#%2$d) on kopio postauksesta #%3$d ja oli perinyt sen LinkedEvents-tunnisteen %4$s. Tunniste poistettiin, ja kopio viedään uutena tapahtumana.', 'helsinki-linked-events' ),
+				\__( '%1$s (#%2$d) on kopio postauksesta #%3$d ja oli perinyt sen Linked Events -tunnisteen %4$s. Tunniste poistettiin, ja kopio viedään uutena tapahtumana.', 'helsinki-linked-events' ),
 				$canonical->post_title,
 				$canonical->ID,
 				$owner_id,

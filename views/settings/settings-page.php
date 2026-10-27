@@ -18,10 +18,10 @@ $entries = SyncLogger::get_entries();
 ?>
 <div class="wrap">
 
-	<h1><?php \esc_html_e( 'LinkedEvents-asetukset', 'helsinki-linked-events' ); ?></h1>
+	<h1><?php \esc_html_e( 'Linked Events -asetukset', 'helsinki-linked-events' ); ?></h1>
 
 	<p>
-		<?php \esc_html_e( 'Julkaistut tapahtumat, joissa on valittu "Päivitä LinkedEventsiin", viedään LinkedEvents-rajapintaan, kun ne julkaistaan tai niitä muokataan. Tietoja ei tuoda rajapinnasta sivustolle.', 'helsinki-linked-events' ); ?>
+		<?php \esc_html_e( 'Julkaistut tapahtumat, joissa on valittu "Päivitä Linked Eventsiin", viedään Linked Events -rajapintaan, kun ne julkaistaan tai niitä muokataan. Tietoja ei tuoda rajapinnasta sivustolle.', 'helsinki-linked-events' ); ?>
 	</p>
 
 	<?php if ( $notice ) : ?>
@@ -65,7 +65,7 @@ $entries = SyncLogger::get_entries();
 					<?php \submit_button( \__( 'Vie kaikki tapahtumat', 'helsinki-linked-events' ), 'secondary', '', false ); ?>
 				</form>
 				<p class="description">
-					<?php \esc_html_e( 'Asettaa vientijonoon kaikki valittujen sisältötyyppien julkaistut tapahtumat, joissa on valittu "Päivitä LinkedEventsiin" ja jotka eivät ole päättyneet. Tarpeen alkulataukseen, asetusten muuttamisen jälkeen ja kun vienti on ollut poissa käytöstä.', 'helsinki-linked-events' ); ?>
+					<?php \esc_html_e( 'Asettaa vientijonoon kaikki valittujen sisältötyyppien julkaistut tapahtumat, joissa on valittu "Päivitä Linked Eventsiin" ja jotka eivät ole päättyneet. Tarpeen alkulataukseen, asetusten muuttamisen jälkeen ja kun vienti on ollut poissa käytöstä.', 'helsinki-linked-events' ); ?>
 				</p>
 			</td>
 		</tr>

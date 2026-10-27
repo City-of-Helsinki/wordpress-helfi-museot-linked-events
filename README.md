@@ -16,7 +16,7 @@ The integration is one way: nothing is read from the API into the site. It is th
 
 ## Configuration
 
-A settings page "LinkedEvents settings" is created under the Settings menu.
+A settings page "Linked Events settings" is created under the Settings menu.
 
 | Setting | Meaning |
 | --- | --- |
@@ -24,7 +24,7 @@ A settings page "LinkedEvents settings" is created under the Settings menu.
 | API key | Sent as the `apikey` header. Decides which organization the events are published as. |
 | Publisher organization | Optional. Only needed when the key has rights to more than one organization. |
 | Content types | Which of `event` and `exhibit` are exported. Nothing is exported until one is chosen. |
-| Update to LinkedEvents | Whether the post-level checkbox of the same name is on by default (off unless set). Applies to every current and future post where an editor has not changed the checkbox. |
+| Update to Linked Events | Whether the post-level checkbox of the same name is on by default (off unless set). Applies to every current and future post where an editor has not changed the checkbox. |
 | Default keyword | Optional keyword id, such as `yso:p5121`, used when a post has no keyword of its own. See *Keywords*. |
 | Photographer name or image source | Sent for an image whose attachment has no photographer. See *Images*. |
 | Image alt text | Sent for an image whose attachment has no alt text. See *Images*. |
@@ -40,7 +40,7 @@ define( 'HELSINKI_LINKED_EVENTS_WEBHOOK_API_KEY', '…' );
 
 ### Keywords
 
-Linked Events refuses to publish an event without keywords, and accepts only ids from its own vocabulary, such as `yso:p11185` — see [the keyword endpoint](https://api.hel.fi/linkedevents/v1/keyword/). Terms of the `event_type`, `event_keyword` and `event_audience` taxonomies therefore carry a "LinkedEvents keyword id" field for the matching id. A term without an id contributes no keyword. A post left with no keyword at all gets the default keyword, when one is set.
+Linked Events refuses to publish an event without keywords, and accepts only ids from its own vocabulary, such as `yso:p11185` — see [the keyword endpoint](https://api.hel.fi/linkedevents/v1/keyword/). Terms of the `event_type`, `event_keyword` and `event_audience` taxonomies therefore carry a "Linked Events keyword id" field for the matching id. A term without an id contributes no keyword. A post left with no keyword at all gets the default keyword, when one is set.
 
 ### Venue
 
@@ -48,7 +48,7 @@ Linked Events identifies Helsinki venues by service registry ids such as `tprek:
 
 ## How the export runs
 
-1. A post of a selected type is published, or saved while published. It is queued when "Update to LinkedEvents" is on and the event has not ended, and taken off the queue otherwise. The checkbox follows the default on the settings page until an editor changes it, and applies to all language versions.
+1. A post of a selected type is published, or saved while published. It is queued when "Update to Linked Events" is on and the event has not ended, and taken off the queue otherwise. The checkbox follows the default on the settings page until an editor changes it, and applies to all language versions.
 2. A single cron event is scheduled 30 seconds out, so that the editor does not wait for the API. Only one cron run exports at a time.
 3. The cron run builds and checks the payload, registers the featured image, and sends the event.
 
@@ -62,7 +62,7 @@ A whole Polylang translation group becomes one Linked Events event, with `name`,
 
 ### Visibility
 
-- The "LinkedEvents export" metabox on the post edit screen holds the "Update to LinkedEvents" checkbox and the "Maximum attendee capacity" field, both shared by all language versions, and shows the event id, when it was last exported, whether it is queued, why an ended event is not exported, and the last error.
+- The "Linked Events export" metabox on the post edit screen holds the "Update to Linked Events" checkbox and the "Maximum attendee capacity" field, both shared by all language versions, and shows the event id, when it was last exported, whether it is queued, why an ended event is not exported, and the last error.
 - The "Export log" on the settings page keeps the last 100 export attempts, including the API's own validation messages.
 - "Export all events" queues every published post of the selected types that has the checkbox on and has not ended — for the initial load, after changing the settings, or after the export has been broken.
 
@@ -73,7 +73,7 @@ Defaults follow the Helmuseo theme's `event` and `exhibit` post types.
 | Linked Events | Source |
 | --- | --- |
 | `name` | post title |
-| `description` | post content, rendered and reduced to basic markup |
+| `description` | `event_additional_le_description` / `exhibit_additional_le_description` when filled in, or else the post content; rendered and reduced to basic markup |
 | `short_description` | `hero_lead_text`, then the excerpt, then the start of the post content |
 | `info_url` | permalink |
 | `start_time` / `end_time` | `event_start_date` / `event_end_date`, read in the site's timezone; `exhibit_start_date` / `exhibit_end_date` as dates without a time. A missing end gets the "Missing end time" setting. |
@@ -83,7 +83,7 @@ Defaults follow the Helmuseo theme's `event` and `exhibit` post types.
 | `in_language` | `event_language` terms |
 | `provider` | `event_organizer` terms |
 | `location_extra_info` | `exhibit_exceptional_opening_information`, exhibitions only. Shown on tapahtumat.hel.fi under "Location extra info", right after the description. |
-| `offers` | `event_cost` and `event_cost_additional`, or their `exhibit_` equivalents |
+| `offers` | `event_cost` and `event_cost_additional`, or their `exhibit_` equivalents. `event_additional_le_url` / `exhibit_additional_le_url` goes to `info_url`, which tapahtumat.hel.fi shows as the "Buy tickets" or "Enrol" button. An address without a scheme gets `https://`; one without a domain, such as the field's bare `https://` default, is left out. |
 | `maximum_attendee_capacity` | "Maximum attendee capacity" in the metabox, a required whole number from zero up, 0 until set. Not shown on tapahtumat.hel.fi. |
 | `images` | featured image, registered with the API's image endpoint once the other checks have passed |
 

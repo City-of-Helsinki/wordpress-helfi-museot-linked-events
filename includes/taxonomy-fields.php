@@ -53,7 +53,7 @@ function render_add_field(): void {
 	?>
 	<div class="form-field">
 		<label for="<?php echo \esc_attr( FIELD_NAME ); ?>">
-			<?php \esc_html_e( 'LinkedEvents-avainsanan tunniste', 'helsinki-linked-events' ); ?>
+			<?php \esc_html_e( 'Linked Events -avainsanan tunniste', 'helsinki-linked-events' ); ?>
 		</label>
 		<input type="text" id="<?php echo \esc_attr( FIELD_NAME ); ?>" name="<?php echo \esc_attr( FIELD_NAME ); ?>" value="">
 		<p><?php echo \wp_kses_post( field_description() ); ?></p>
@@ -69,7 +69,7 @@ function render_edit_field( \WP_Term $term ): void {
 	<tr class="form-field">
 		<th scope="row">
 			<label for="<?php echo \esc_attr( FIELD_NAME ); ?>">
-				<?php \esc_html_e( 'LinkedEvents-avainsanan tunniste', 'helsinki-linked-events' ); ?>
+				<?php \esc_html_e( 'Linked Events -avainsanan tunniste', 'helsinki-linked-events' ); ?>
 			</label>
 		</th>
 		<td>
@@ -83,7 +83,7 @@ function render_edit_field( \WP_Term $term ): void {
 function field_description(): string {
 	return sprintf(
 		/* translators: 1: example keyword id, 2: url of the LinkedEvents keyword endpoint. */
-		\__( 'Esim. %1$s. Ilman tunnistetta termi ei siirry LinkedEventsiin. Tunnisteet löytyvät osoitteesta %2$s.', 'helsinki-linked-events' ),
+		\__( 'Esim. %1$s. Ilman tunnistetta termi ei siirry Linked Eventsiin. Tunnisteet löytyvät osoitteesta %2$s.', 'helsinki-linked-events' ),
 		'<code>yso:p11185</code>',
 		'<a href="https://api.hel.fi/linkedevents/v1/keyword/" target="_blank" rel="noreferrer noopener">api.hel.fi/linkedevents/v1/keyword/</a>'
 	);
