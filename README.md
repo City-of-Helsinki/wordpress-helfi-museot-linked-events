@@ -73,7 +73,7 @@ Defaults follow the Helmuseo theme's `event` and `exhibit` post types.
 | Linked Events | Source |
 | --- | --- |
 | `name` | post title |
-| `description` | `event_additional_le_description` / `exhibit_additional_le_description` when filled in, or else the post content; rendered and reduced to basic markup |
+| `description` | `event_additional_le_description` / `exhibit_additional_le_description` when filled in, or else the post content; rendered and reduced to `p`, `br`, `strong`, `b`, `em`, `i`, `ul`, `ol`, `li`, `blockquote`, `abbr` and links, all of which Linked Events keeps. Any other tag is removed and its text kept. Headings become bold paragraphs, since Linked Events would show them as literal tags. |
 | `short_description` | `hero_lead_text`, then the excerpt, then the start of the post content |
 | `info_url` | permalink |
 | `start_time` / `end_time` | `event_start_date` / `event_end_date`, read in the site's timezone; `exhibit_start_date` / `exhibit_end_date` as dates without a time. A missing end gets the "Missing end time" setting. |

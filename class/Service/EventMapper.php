@@ -109,6 +109,29 @@ class EventMapper {
 	private const OFFER_INFO_URL_MAX_LENGTH      = 1000;
 
 	/**
+	  * The tags and attributes sent in a description, all of them ones LinkedEvents keeps.
+	  * Of the others it allows, div carries no formatting, acronym is obsolete and code is
+	  * not wanted, so their text is sent as plain text.
+	  */
+	private const DESCRIPTION_TAGS = array(
+		'a'          => array(
+			'href'  => true,
+			'title' => true,
+		),
+		'abbr'       => array( 'title' => true ),
+		'b'          => array(),
+		'blockquote' => array(),
+		'br'         => array(),
+		'em'         => array(),
+		'i'          => array(),
+		'li'         => array(),
+		'ol'         => array(),
+		'p'          => array(),
+		'strong'     => array(),
+		'ul'         => array(),
+	);
+
+	/**
 	  * Largest attendee capacity LinkedEvents stores.
 	  */
 	public const ATTENDEE_CAPACITY_MAX = 2147483647;
@@ -459,34 +482,21 @@ class EventMapper {
 	}
 
 	/**
-	  * The post content rendered from its blocks, reduced to the tags the events site formats.
+	  * The post content rendered from its blocks, reduced to the tags LinkedEvents keeps.
 	  */
 	private static function body( \WP_Post $post ): string {
 		return self::reduce_markup( self::render_content( $post ) );
 	}
 
 	/**
-	  * Markup reduced to the few tags the events site formats, on a single line.
+	  * Markup reduced to the tags LinkedEvents keeps in a description, on a single line.
+	  * LinkedEvents turns any other tag into visible text instead of dropping it, so the
+	  * rest are removed here and their text kept. Headings, which it does not allow, become
+	  * bold paragraphs.
 	  */
 	private static function reduce_markup( string $content ): string {
-		$content = \wp_kses(
-			$content,
-			array(
-				'p'      => array(),
-				'br'     => array(),
-				'strong' => array(),
-				'b'      => array(),
-				'em'     => array(),
-				'i'      => array(),
-				'ul'     => array(),
-				'ol'     => array(),
-				'li'     => array(),
-				'h2'     => array(),
-				'h3'     => array(),
-				'h4'     => array(),
-				'a'      => array( 'href' => array() ),
-			)
-		);
+		$content = (string) preg_replace( '#<h[1-6]\b[^>]*>(.*?)</h[1-6]\s*>#is', '<p><strong>$1</strong></p>', $content );
+		$content = \wp_kses( $content, self::DESCRIPTION_TAGS );
 
 		return trim( preg_replace( '/\s+/u', ' ', $content ) ?? $content );
 	}

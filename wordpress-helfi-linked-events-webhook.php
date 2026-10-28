@@ -3,7 +3,7 @@
 /**
   * Plugin Name: Helsinki Linked Events Webhook
   * Description: Exports published events from WordPress to the Helsinki Linked Events API.
-  * Version: 0.2.2
+  * Version: 0.2.3
   * License: GPLv3
   * Requires at least: 6.9
   * Requires PHP:      8.0
